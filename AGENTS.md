@@ -19,6 +19,10 @@ implements **Avenue A**).
 
 ---
 
+When opening a document, the model can create its image views before the image
+store is populated. Keep reused views in sync when the store changes. Markdown
+recovery copies must also keep consecutive paragraphs from the same table cell.
+
 ## What it does
 
 1. **A simple editing surface** — type, edit, select, undo, print, save/open, on

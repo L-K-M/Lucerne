@@ -3,6 +3,9 @@
 Live checklist for the Avenue A build (the **macOS** app). Updated as work
 lands. Legend: `[x]` done · `[~]` partial / in progress · `[ ]` not started.
 
+- [x] Refresh positioned images when the document supplies their bytes after layout.
+- [x] Preserve multiple paragraphs from a single table cell in the Markdown copy.
+
 > **Lucerne for Linux** — the Qt port under [`linux/`](linux/README.md) — has
 > its own parity list in that directory's README. Both apps share the `.luce`
 > format, kept compatible by the conformance corpus in `Tests/Fixtures`.

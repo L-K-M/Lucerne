@@ -492,3 +492,22 @@ final class PageMetricsTests: XCTestCase {
         XCTAssertLessThanOrEqual(clamped.maxY, metrics.pageSize.height)
     }
 }
+
+final class OpenedDocumentImageDisplayTests: XCTestCase {
+    /// Opening a document loads its model before the image bytes.
+    func testOpenedDocumentDisplaysPlacedImageNotPlaceholder() throws {
+        let model = DefaultDocuments.sampleLetter()
+        let editor = EditorController(model: model)
+        editor.setImageData(DefaultDocuments.sampleLetterImages())
+
+        let pageView = try XCTUnwrap(editor.canvasView.pageViews.first)
+        let imageView = try XCTUnwrap(
+            pageView.subviews.compactMap { $0 as? FloatingImageView }.first)
+        XCTAssertEqual(imageView.objectID, "img1")
+        XCTAssertNotNil(imageView.image)
+        editor.setImageData([:])
+        XCTAssertNil(imageView.image)
+        editor.setImageData(DefaultDocuments.sampleLetterImages())
+        XCTAssertNotNil(imageView.image)
+    }
+}

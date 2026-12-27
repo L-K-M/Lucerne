@@ -412,7 +412,7 @@ public final class EditorController: NSObject {
         let view = FloatingImageView(objectID: object.id, frame: frame)
         view.delegate = self
         view.standoff = CGFloat(object.standoff)
-        if let src = object.src { view.image = images[src]; view.placeholderLabel = labelStem(src) }
+        if let src = object.src { view.placeholderLabel = labelStem(src) }
         return view
     }
 
@@ -433,6 +433,9 @@ public final class EditorController: NSObject {
 
             let view = imageViews[object.id] ?? makeImageView(for: object)
             imageViews[object.id] = view
+            // Opening and reverting can populate the store after view creation.
+            let image = object.src.flatMap { images[$0] }
+            if view.image !== image { view.image = image }
 
             let pageView = pages[pageIndex].pageView
             if view.superview !== pageView {
