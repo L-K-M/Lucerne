@@ -22,7 +22,7 @@
     },
     {
       "path": "usr/share/metainfo/ch.lkmc.Lucerne.metainfo.xml",
-      "reason": "Lucerne's AppStream metadata, linux/resources/ch.lkmc.Lucerne.metainfo.xml"
+      "reason": "Lucerne's AppStream metadata, linux/resources/ch.lkmc.Lucerne.metainfo.xml.in"
     },
     {
       "path": "usr/share/mime/packages/ch.lkmc.Lucerne.xml",

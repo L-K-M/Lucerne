@@ -127,7 +127,11 @@ if(TARGET lucerne)
 install(TARGETS lucerne RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES resources/ch.lkmc.Lucerne.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES resources/ch.lkmc.Lucerne.metainfo.xml
+# Software centers and `flatpak list` read the version from here.
+string(TIMESTAMP LUCERNE_BUILD_DATE "%Y-%m-%d" UTC)
+configure_file(resources/ch.lkmc.Lucerne.metainfo.xml.in
+        ch.lkmc.Lucerne.metainfo.xml @ONLY)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/ch.lkmc.Lucerne.metainfo.xml"
         DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 install(FILES resources/lucerne-mime.xml
         DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages
