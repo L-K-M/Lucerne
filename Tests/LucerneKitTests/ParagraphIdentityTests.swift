@@ -26,6 +26,27 @@ final class ParagraphIdentityTests: XCTestCase {
                        "each paragraph must have its own identity", file: file, line: line)
     }
 
+    func testEmptyDocumentKeepsParagraphFormattingAcrossSaves() throws {
+        let (first, _) = try editor(for: Paragraph(
+            id: "empty", style: "body", runs: [Run(text: "")]))
+        first.applyStyleRole("heading1")
+        first.applyList(ordered: false, marker: "disc")
+        first.setAlignment(.center)
+
+        let saved = try XCTUnwrap(first.snapshotModel().body.first)
+        XCTAssertEqual(saved.id, "empty")
+        XCTAssertEqual(saved.style, "heading1")
+        XCTAssertEqual(saved.list?.marker, "disc")
+        XCTAssertEqual(saved.align, "center")
+        let (reopened, _) = try editor(for: saved)
+        let next = try XCTUnwrap(reopened.snapshotModel().body.first)
+        XCTAssertEqual(next.id, saved.id)
+        XCTAssertEqual(next.list, saved.list)
+        XCTAssertEqual(next.style, saved.style)
+        XCTAssertEqual(next.align, saved.align)
+        XCTAssertTrue(next.plainText.isEmpty)
+    }
+
     func testOrdinaryReturnMintsIdentityForBothHalves() throws {
         let (editor, textView) = try editor(for: Paragraph(
             id: "original", style: "body", runs: [Run(text: "Hello world")]))
