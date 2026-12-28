@@ -88,6 +88,8 @@ NSTextStorage ──> NSLayoutManager ──> [NSTextContainer]  (one per page, 
               PageCanvasView  (stacks pages vertically inside an NSScrollView)
 ```
 
+- When undoing a rich paste into an empty document, restore the caret's
+  typing attributes with the text. No character carries the original paragraph ID.
 - **One** `NSTextStorage` and **one** `NSLayoutManager` for the whole document.
 - **N** `NSTextContainer`s, one per page, all the same size (D1). Text flows from
   container *i* into container *i+1* automatically — that *is* pagination.
