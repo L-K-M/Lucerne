@@ -5,6 +5,10 @@ only place it actually compiles — the package is authored on Linux, which has 
 AppKit), and the release workflow assembles an unsigned, ad-hoc-codesigned
 `Lucerne.app`, packages it as a `.zip` and `.dmg`, and publishes a GitHub Release.
 
+**Mac jobs.** GitHub has few Mac machines, so the Mac jobs run only for releases and
+when started by hand (`gh workflow run ci.yml --ref <branch>`). On pull requests and
+pushes to `main` they are skipped.
+
 ## Workflows
 
 | Workflow | Trigger | Purpose |
