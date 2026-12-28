@@ -5,6 +5,8 @@
 - Linux releases include an `.rpm` for Fedora and openSUSE.
 - Linux software centers and `flatpak list` show Lucerne's real version. They
   said 0.6.0.
+- The Flatpak can print. Its print dialog offered only a PDF file, because the
+  app was not allowed to see your printers.
 - When GitHub's rate limit stops a Check for Updates, the alert says when to
   try again instead of showing a bare HTTP 403 (Updraft 0.2.0).
 - Share classic controls, window/palette chrome, the status bar, and live pickers

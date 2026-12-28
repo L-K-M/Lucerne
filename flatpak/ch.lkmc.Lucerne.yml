@@ -14,6 +14,8 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # Letters are printed. Without this the dialog finds no printer.
+  - --socket=cups
   # A word processor opens and saves the user's documents, not just
   # portal-picked ones.
   - --filesystem=home
