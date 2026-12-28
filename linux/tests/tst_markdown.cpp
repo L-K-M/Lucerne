@@ -45,6 +45,19 @@ private slots:
                  QStringLiteral("# Title\n\n## Sub\n\n- An item\n\n> Wise words\n\nProse.\n"));
     }
 
+    void codeParagraphPreservesLiteralTextOnEveryLine() {
+        DocumentModel model = base();
+        model.styles = DefaultDocuments::starterLibraryStyles();
+        auto p = para("p", "code", "a_b[i] * ");
+        p.runs[0].bold = true;
+        Run rest{"2\r\n  # `x` \\y\nend"};
+        rest.italic = true;
+        p.runs.append(rest);
+        model.body.append(p);
+        QCOMPARE(MarkdownExporter::exportModel(model),
+                 QStringLiteral("    a_b[i] * 2\n      # `x` \\y\n    end\n"));
+    }
+
     void inlineBoldItalicMapping() {
         DocumentModel model = base();
         Paragraph p;

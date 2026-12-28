@@ -132,7 +132,8 @@ whole app still needs on-device QA (CI only verifies build + automated tests).
 - [x] PDF export
 - [x] RTF lossy export (text/formatting survive; free-placed images flatten out)
 - [x] DOCX lossy export (same interchange caveat as RTF)
-- [x] Markdown export/copy, including GFM pipe tables and nested list structure
+- [x] Markdown export/copy, including GFM pipe tables, nested lists and literal
+  indented code on macOS and Linux
 
 ## Milestone 3 — polish (later)
 > Design notes + effort estimates for these and remaining table/list polish are in

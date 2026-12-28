@@ -115,14 +115,21 @@ QString blockEscape(const QString &line) {
     return line;
 }
 
-QString block(const QString &inlineText, const QString &markdownRole) {
+QString block(const Paragraph &paragraph, const QString &markdownRole) {
+    // Indented code renders emphasis markers and escape characters literally.
+    if (markdownRole == QLatin1String("code")) {
+        QString text = paragraph.plainText();
+        text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+        text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+        return QStringLiteral("    ") + text.replace(QStringLiteral("\n"), QStringLiteral("\n    "));
+    }
+    const QString inlineText = inlineMarkdown(paragraph);
     if (markdownRole == QLatin1String("h1")) return QStringLiteral("# ") + inlineText;
     if (markdownRole == QLatin1String("h2")) return QStringLiteral("## ") + inlineText;
     if (markdownRole == QLatin1String("h3")) return QStringLiteral("### ") + inlineText;
     if (markdownRole == QLatin1String("h4")) return QStringLiteral("#### ") + inlineText;
     if (markdownRole == QLatin1String("li")) return QStringLiteral("- ") + inlineText;
     if (markdownRole == QLatin1String("blockquote")) return QStringLiteral("> ") + inlineText;
-    if (markdownRole == QLatin1String("code")) return QStringLiteral("    ") + inlineText;
     return blockEscape(inlineText);   // "p" and anything unknown
 }
 
@@ -165,7 +172,7 @@ QString tableBlock(const QVector<Paragraph> &cells, const DocumentModel &model) 
     const auto plainParagraphs = [&] {
         QStringList blocks;
         for (const Paragraph &p : cells)
-            blocks.append(block(inlineMarkdown(p), model.resolvedStyle(p.style).markdown));
+            blocks.append(block(p, model.resolvedStyle(p.style).markdown));
         return blocks.join(QStringLiteral("\n\n"));
     };
 
@@ -309,7 +316,7 @@ QString exportModel(const DocumentModel &model) {
             continue;
         }
         const ParagraphStyle style = model.resolvedStyle(paragraph.style);
-        blocks.append(block(inlineMarkdown(paragraph), style.markdown));
+        blocks.append(block(paragraph, style.markdown));
         ++i;
     }
 
