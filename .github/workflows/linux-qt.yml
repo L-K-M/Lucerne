@@ -2,8 +2,8 @@ name: Linux app (Qt)
 
 # Builds and tests the Qt port in linux/ (docs/ubuntu-port.md Phase 1) and
 # packages the Linux distribution formats:
-#   • a .deb built on ubuntu-24.04 (Qt 6.4, t64 dependency names — targets
-#     the current LTS), and the same files as a Flatpak and an .rpm,
+#   • a .deb built on ubuntu-24.04 (Qt 6.4) for Ubuntu 24.04, Debian 12 and
+#     newer, and the same files as a Flatpak and an .rpm,
 #   • an AppImage built on ubuntu-22.04 (Qt 6.2, older glibc — runs on any
 #     reasonably current distro).
 # The test suite includes tst_fixtures, which round-trips the SAME conformance
@@ -52,6 +52,14 @@ jobs:
             || { echo "::error::the .deb lost its libqt6svg6 dependency; themed icons would render blank"; exit 1; }
           sudo apt-get install -y ./linux/build/lucerne_*_amd64.deb
           QT_QPA_PLATFORM=offscreen lucerne --version
+
+      # Debian and newer Ubuntu releases name the Qt packages differently.
+      - name: Install and launch it on Debian and the newest Ubuntu
+        env:
+          DEB_TEST_IMAGES: debian:12 debian:13 ubuntu:26.04
+        run: >-
+          Scripts/test-deb.sh linux/build/lucerne_*_amd64.deb
+          env QT_QPA_PLATFORM=offscreen lucerne --version
 
       - uses: actions/upload-artifact@v7
         with:
