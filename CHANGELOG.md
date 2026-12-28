@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 - 2026-12-28
 
 - The `.deb` also installs on Debian 12 and 13 and on Ubuntu 26.04. It asked for
   the Qt packages by their Ubuntu 24.04 names.
