@@ -308,6 +308,45 @@ final class PasteNormalizationTests: XCTestCase {
                                                    at: 0, effectiveRange: nil))
     }
 
+    func testUndoRichPasteRestoresTheReopenedEmptyParagraph() throws {
+        let empty = Paragraph(id: "original", style: "heading1", align: "center",
+                              spaceAfter: 10, runs: [Run(text: "")])
+        let first = EditorController(model: LucerneDocumentModel(
+            page: .a4, styles: DefaultDocuments.defaultStyles(),
+            body: [empty], objects: []))
+        let editor = EditorController(model: first.snapshotModel())
+        let textView = try XCTUnwrap(
+            editor.layoutManager.textContainers.first?.textView as? PageTextView)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = editor.canvasView
+        XCTAssertTrue(window.makeFirstResponder(textView))
+        textView.setSelectedRange(NSRange(location: 0, length: 0))
+        let undo = try XCTUnwrap(textView.undoManager)
+        let before = try XCTUnwrap(editor.snapshotModel().body.first)
+        XCTAssertEqual(before.id, empty.id)
+        let board = try richPasteboard(containing: "X\n")
+        defer { board.releaseGlobally() }
+        XCTAssertTrue(textView.readSelection(from: board, type: .rtf))
+        let pasted = editor.snapshotModel().body
+        XCTAssertEqual(pasted.map(\.plainText), ["X", ""])
+        XCTAssertNotEqual(pasted.last?.id, before.id)
+
+        for _ in 0..<3 {
+            undo.undo()
+            XCTAssertFalse(undo.canUndo)
+            let body = editor.snapshotModel().body
+            XCTAssertEqual(body.map(\.plainText), [""])
+            XCTAssertEqual(body.first?.id, before.id)
+            XCTAssertEqual(body.first?.align, before.align)
+            XCTAssertEqual(body.first?.spaceAfter, before.spaceAfter)
+            XCTAssertEqual(body.first?.style, before.style)
+            undo.redo()
+            XCTAssertEqual(editor.snapshotModel().body.map(\.id), pasted.map(\.id))
+            XCTAssertEqual(editor.textStorage.string, "X\n")
+        }
+    }
+
     func testMultilinePasteRestampsTheMergedSuffixWithItsNewParagraphID() throws {
         let model = LucerneDocumentModel(
             page: .a4, styles: DefaultDocuments.defaultStyles(),

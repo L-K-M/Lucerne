@@ -78,6 +78,8 @@ whole app still needs on-device QA (CI only verifies build + automated tests).
 ## Milestone 2 — the pleasant 80%
 ### Editing surface
 - [x] New / Open / Save / Save As via `NSDocument`
+- [x] Undoing a rich paste into an empty document restores the original
+  paragraph identity and formatting through repeated undo and redo.
 - [x] Undo/redo (via text view + NSDocument)
 - [x] Printing
 - [~] Multi-page editing (within-page selection; cross-page selection is future work)

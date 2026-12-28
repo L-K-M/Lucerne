@@ -614,10 +614,25 @@ public final class PageTextView: NSTextView {
             normalized, for: selection, in: storage)
         guard shouldChangeText(in: replacement.range,
                                replacementString: replacement.content.string) else { return false }
+        if storage.length == 0, allowsUndo {
+            registerPasteTypingUndo(destination)
+        }
         storage.replaceCharacters(in: replacement.range, with: replacement.content)
         setSelectedRange(NSRange(location: replacement.caretLocation, length: 0))
         didChangeText()
         return true
+    }
+
+    /// AppKit restores the replaced characters. In an empty editor only the
+    /// caret has the original paragraph ID, style and list attributes.
+    private func registerPasteTypingUndo(_ attributes: [NSAttributedString.Key: Any]) {
+        undoManager?.registerUndo(withTarget: self) { view in
+            if view.undoManager?.isUndoing == true {
+                view.typingAttributes = attributes
+            }
+            // Re-register on Redo so the next Undo restores the same caret.
+            view.registerPasteTypingUndo(attributes)
+        }
     }
 
     /// A page-relative point to centre a pasted image on: the caret's line rect when
