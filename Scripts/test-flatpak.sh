@@ -44,9 +44,17 @@ if [[ -z ${TEST_FLATPAK_LOG:-} ]]; then
   exit "$status"
 fi
 
+# Where the keyring service is installed, an app that looks for a password
+# waits for the user to unlock or create a keyring. Give it one of its own.
+KEYRING_DIR="$(mktemp -d)"
+readonly KEYRING_DIR
+trap 'flatpak kill "$APP_ID" 2>/dev/null || true; rm -rf "$KEYRING_DIR"' EXIT
+if command -v gnome-keyring-daemon >/dev/null; then
+  printf test | XDG_DATA_HOME="$KEYRING_DIR" gnome-keyring-daemon --unlock --components=secrets >/dev/null
+fi
+
 flatpak run --user "$APP_ID" >"$TEST_FLATPAK_LOG" 2>&1 &
 readonly APP_PID=$!
-trap 'flatpak kill "$APP_ID" 2>/dev/null || true' EXIT
 
 fail() {
   echo "test-flatpak.sh: $APP_ID $*. Its output:" >&2
