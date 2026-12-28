@@ -8,7 +8,7 @@ letters, with rulers, tabs, and free placement of images.*
 
 ![Screenshot](screenshot.png)
 
-**Latest release:** v<!-- version -->0.8.0<!-- /version --> · [Download](https://github.com/L-K-M/Lucerne/releases/latest)
+**Latest release:** v<!-- version -->0.8.1<!-- /version --> · [Download](https://github.com/L-K-M/Lucerne/releases/latest)
 
 The macOS build is ad-hoc signed and not notarized. After moving **Lucerne**
 to Applications, run:
