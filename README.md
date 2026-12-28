@@ -53,7 +53,8 @@ drives the app's update alerts while `UpdraftCore` supplies the portable core's
 
 Lucerne ships for **macOS** (the original AppKit app) and **Ubuntu/Linux**
 (a native Qt port in [`linux/`](linux/README.md) — same features, same `.luce`
-files, `.deb`, Flatpak, and AppImage builds on every release). The Linux quick start:
+files; every release has a `.deb`, an `.rpm` for Fedora and openSUSE, a Flatpak and
+an AppImage). The Linux quick start:
 
 ```sh
 sudo apt install qt6-base-dev qt6-base-dev-tools libqt6svg6-dev libgl1-mesa-dev zlib1g-dev cmake ninja-build
@@ -98,10 +99,10 @@ See [`docs/building.md`](docs/building.md) for details and troubleshooting.
 
 ## License
 
-The macOS app, the `.deb` and the Flatpak carry no third-party code: the Mac
+The macOS app, the `.deb`, the `.rpm` and the Flatpak carry no third-party code: the Mac
 app links only macOS system libraries and embeds the first-party RigiUI and
 Updraft packages, both released into the public domain (Unlicense); the `.deb`
-uses the system's Qt 6, and the Flatpak uses the KDE runtime from Flathub. The
+and the `.rpm` use the system's Qt 6, and the Flatpak uses the KDE runtime from Flathub. The
 AppImage bundles Qt 6 (GNU LGPL v3) and other Ubuntu 22.04 libraries, plus the
 AppImage runtime, which statically links libfuse (GNU LGPL v2.1); they keep
 their own licenses. Their notices ship inside the AppImage: `usr/share/doc/lucerne/Third-Party-Notices.txt`

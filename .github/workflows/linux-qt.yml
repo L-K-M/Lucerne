@@ -1,9 +1,9 @@
 name: Linux app (Qt)
 
 # Builds and tests the Qt port in linux/ (docs/ubuntu-port.md Phase 1) and
-# packages the two Linux distribution formats:
+# packages the Linux distribution formats:
 #   • a .deb built on ubuntu-24.04 (Qt 6.4, t64 dependency names — targets
-#     the current LTS),
+#     the current LTS), and the same files as a Flatpak and an .rpm,
 #   • an AppImage built on ubuntu-22.04 (Qt 6.2, older glibc — runs on any
 #     reasonably current distro).
 # The test suite includes tst_fixtures, which round-trips the SAME conformance
@@ -78,6 +78,37 @@ jobs:
         with:
           name: lucerne-flatpak
           path: dist/lucerne-linux-amd64.flatpak
+          if-no-files-found: error
+
+  # Repack that .deb as an .rpm and install it in clean Fedora and openSUSE
+  # containers, whose Qt 6 is much newer than Ubuntu's.
+  rpm:
+    name: .rpm (Fedora, openSUSE)
+    needs: build-test-deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: lucerne-deb
+          path: deb
+
+      - name: Build the .rpm, install it and launch the app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends rpm
+          Scripts/build-rpm.sh deb/lucerne_*_amd64.deb dist
+          Scripts/test-rpm.sh dist/lucerne-*.x86_64.rpm sh -euc '
+            QT_QPA_PLATFORM=offscreen lucerne --version
+            test -e /usr/lib64/qt6/plugins/iconengines/libqsvgicon.so
+          '
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lucerne-rpm
+          path: dist/lucerne-*.x86_64.rpm
           if-no-files-found: error
 
   appimage:

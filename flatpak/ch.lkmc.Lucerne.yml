@@ -1,11 +1,12 @@
 # Flatpak manifest. Scripts/build-flatpak.sh extracts the CPack .deb into
 # dist/flatpak/stage and builds from that — the bundle ships the same files
 # the .deb installs, relaid under flatpak's /app prefix. The .deb links the
-# system Qt 6.4; the KDE runtime supplies its own Qt 6 LTS stack (Qt 6 is
-# backward compatible within the major version).
+# system Qt 6.4; the KDE runtime supplies its own, newer Qt 6 (Qt 6 is
+# backward compatible within the major version). Flathub maintains a KDE
+# runtime for about a year, so the version needs a yearly update.
 id: ch.lkmc.Lucerne
 runtime: org.kde.Platform
-runtime-version: '6.8'
+runtime-version: '6.12'
 sdk: org.kde.Sdk
 command: lucerne
 finish-args:

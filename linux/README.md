@@ -40,10 +40,16 @@ exercises daily. Packaging:
 
 ```sh
 cd linux/build && cpack -G DEB        # → lucerne_<version>_amd64.deb
+cd ../.. && Scripts/build-rpm.sh linux/build/lucerne_*_amd64.deb dist   # the same files as an .rpm
 ```
 
-CI (`.github/workflows/linux-qt.yml`) builds a `.deb` on ubuntu-24.04 and an
-AppImage on ubuntu-22.04 (wider glibc reach); releases attach both.
+`rpm/lucerne.spec` lists the packaged files, so a file added to the `.deb` fails
+the `.rpm` build until the spec names it. `Scripts/test-rpm.sh` installs the
+`.rpm` in clean Fedora and openSUSE containers (needs Docker).
+
+CI (`.github/workflows/linux-qt.yml`) builds a `.deb` on ubuntu-24.04, repacks it
+as an `.rpm` and a Flatpak, and builds an AppImage on ubuntu-22.04 (wider glibc
+reach); releases attach all four.
 
 ## Layout of this directory
 
@@ -84,7 +90,7 @@ crash-draft recovery, and the update checker (Linux updates arrive via
 
 ## License
 
-The `.deb` and the Flatpak bundle no third-party code: they use the system's
+The `.deb`, the `.rpm` and the Flatpak bundle no third-party code: they use the system's
 Qt 6 or the KDE runtime. The AppImage bundles Qt 6 and other Ubuntu 22.04
 libraries, which keep their own licenses; their notices ship inside it under
 `usr/share/doc/` (see the [License section](../README.md#license) of the main
