@@ -64,7 +64,8 @@ jobs:
       # .deb leaves to the system (Qt 6, SVG icon engine).
       - name: Flatpak bundle
         run: |
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils \
+            xvfb xauth xdotool dbus
           # Ubuntu 24.04 denies the unprivileged user namespaces bubblewrap
           # (flatpak's sandbox helper) builds in.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true   # absent on kernels without the knob
@@ -73,6 +74,7 @@ jobs:
           # inside the run command.
           flatpak-builder --run dist/flatpak/build \
             flatpak/ch.lkmc.Lucerne.yml sh -c 'QT_QPA_PLATFORM=offscreen lucerne --version'
+          Scripts/test-flatpak.sh dist/lucerne-linux-amd64.flatpak ch.lkmc.Lucerne
 
       - uses: actions/upload-artifact@v7
         with:
