@@ -44,8 +44,9 @@ cd ../.. && Scripts/build-rpm.sh linux/build/lucerne_*_amd64.deb dist   # the sa
 ```
 
 `rpm/lucerne.spec` lists the packaged files, so a file added to the `.deb` fails
-the `.rpm` build until the spec names it. `Scripts/test-rpm.sh` installs the
-`.rpm` in clean Fedora and openSUSE containers (needs Docker).
+the `.rpm` build until the spec names it. `Scripts/test-deb.sh` and
+`Scripts/test-rpm.sh` install the packages in clean Debian, Ubuntu, Fedora and
+openSUSE containers (needs Docker).
 
 CI (`.github/workflows/linux-qt.yml`) builds a `.deb` on ubuntu-24.04, repacks it
 as an `.rpm` and a Flatpak, and builds an AppImage on ubuntu-22.04 (wider glibc

@@ -166,7 +166,7 @@ jobs:
 
             ### Linux
 
-            - **`lucerne_<version>_amd64.deb`** — for Ubuntu 24.04+ (`sudo apt install ./lucerne_*.deb`)
+            - **`lucerne_<version>_amd64.deb`** — for Debian 12, Ubuntu 24.04 and newer (`sudo apt install ./lucerne_*.deb`)
             - **`lucerne-<version>-1.x86_64.rpm`** — for Fedora (`sudo dnf install ./lucerne-*.rpm`) and openSUSE (`sudo zypper install --allow-unsigned-rpm ./lucerne-*.rpm`)
             - **`lucerne-linux-amd64.flatpak`** — sandboxed; `flatpak install` pulls the KDE runtime from Flathub (a Flathub remote must be configured — the default on most distros)
             - **`lucerne-x86_64.AppImage`** — for any current distro (`chmod +x`, then run)
@@ -205,6 +205,14 @@ jobs:
         run: |
           sudo apt-get install -y ./linux/build/lucerne_*_amd64.deb
           QT_QPA_PLATFORM=offscreen lucerne --version
+
+      # Debian and newer Ubuntu releases name the Qt packages differently.
+      - name: Install and launch it on Debian and the newest Ubuntu
+        env:
+          DEB_TEST_IMAGES: debian:12 debian:13 ubuntu:26.04
+        run: >-
+          Scripts/test-deb.sh linux/build/lucerne_*_amd64.deb
+          env QT_QPA_PLATFORM=offscreen lucerne --version
 
       # Repack the same .deb as a Flatpak bundle and smoke-run the binary
       # inside the sandbox — proves the KDE runtime satisfies the Qt links

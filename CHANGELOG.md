@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The `.deb` also installs on Debian 12 and 13 and on Ubuntu 26.04. It asked for
+  the Qt packages by their Ubuntu 24.04 names.
+
 ## 0.8.0 - 2026-12-28
 
 - Linux releases include a Flatpak and an `.rpm` for Fedora and openSUSE next
