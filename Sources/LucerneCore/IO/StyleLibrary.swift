@@ -198,13 +198,10 @@ public final class StyleLibrary {
         var notification: (Notification.Name, [AnyHashable: Any])?
         stateLock.lock()
         var library = loadLocked()
+        LucerneDocumentModel.materializeStyleOrder(in: &library)
         var merged = def
-        if let existingOrder = library[key]?.order {
-            merged.order = existingOrder
-        } else if merged.order == nil {
-            merged.order = (library.values.compactMap(\.order).max()
-                ?? Double(library.count - 1)) + 1
-        }
+        // A definition pushed from a document carries that document's position.
+        merged.order = library[key]?.order ?? ((library.values.compactMap(\.order).max() ?? -1) + 1)
         library[key] = merged
         let result = saveLocked(library, notification: &notification)
         stateLock.unlock()

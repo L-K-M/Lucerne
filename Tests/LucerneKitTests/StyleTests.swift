@@ -51,6 +51,34 @@ final class StyleModelTests: XCTestCase {
         XCTAssertEqual(roles[2], "heading1")
     }
 
+    func testAddingStyleToLegacyDocumentPreservesShortcutsThroughUndoAndRedo() throws {
+        final class Document: EditorControllerDocument {
+            let undo = UndoManager()
+            var editorUndoManager: UndoManager? { undo }
+            func editorDidChange() {}
+        }
+        let document = Document()
+        document.undo.groupsByEvent = false
+        var original = DefaultDocuments.empty()
+        original.styles["body"]?.order = nil
+        original.styles["extra"] = ParagraphStyleDef(name: "Extra", markdown: "p")
+        let editor = EditorController(model: original)
+        editor.document = document
+        document.undo.beginUndoGrouping()
+        editor.addOrReplaceStyle(ParagraphStyleDef(name: "Added", order: 0, markdown: "p"),
+                                 forKey: "added")
+        document.undo.endUndoGrouping()
+
+        let expected = original.orderedStyleRoles + ["added"]
+        XCTAssertEqual(editor.model.orderedStyleRoles, expected)
+        document.undo.undo()
+        XCTAssertEqual(editor.model.styles, original.styles)
+        document.undo.redo()
+        XCTAssertEqual(editor.model.orderedStyleRoles, expected)
+        let reopened = try DocumentCoding.decode(DocumentCoding.encode(editor.model))
+        XCTAssertEqual(reopened.orderedStyleRoles, expected)
+    }
+
     func testNextStyleOrderAppends() {
         let model = DefaultDocuments.empty()   // orders 0…4
         XCTAssertEqual(model.nextStyleOrder(), 5)

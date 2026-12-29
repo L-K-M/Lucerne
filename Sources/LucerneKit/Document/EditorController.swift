@@ -2530,16 +2530,18 @@ public final class EditorController: NSObject {
     public func addStyle(_ def: ParagraphStyleDef, key explicitKey: String? = nil,
                          actionName: String = "New Style") -> String {
         var def = def
-        if def.order == nil { def.order = model.nextStyleOrder() }
         let key = explicitKey ?? IDGenerator.next("style")
         let old = model.styles[key]
+        let assigned = def.order == nil && old == nil
+            ? LucerneDocumentModel.materializeStyleOrder(in: &model.styles) : []
+        if def.order == nil { def.order = model.nextStyleOrder() }
         model.styles[key] = def
         if let undo = document?.editorUndoManager {
             undo.registerUndo(withTarget: self) { target in
                 if let old {
                     target.redefineStyle(key, to: old, actionName: actionName)
                 } else {
-                    target.removeStyleDefinition(key, actionName: actionName)
+                    target.removeStyleDefinition(key, actionName: actionName, clearingOrderFor: assigned)
                 }
             }
             undo.setActionName(actionName)
@@ -2569,9 +2571,14 @@ public final class EditorController: NSObject {
     /// Removes a definition outright (the undo path of `addStyle`). Paragraphs
     /// still naming the role fall back to Body on screen, and `snapshotModel()`
     /// re-materializes a definition if any remain at save time.
-    private func removeStyleDefinition(_ key: String, actionName: String) {
-        guard let old = model.styles[key] else { return }
-        applyStylesheetChange(mutateStyles: { $0[key] = nil })
+    private func removeStyleDefinition(_ key: String, actionName: String,
+                                       clearingOrderFor assigned: [String] = []) {
+        guard var old = model.styles[key] else { return }
+        if !assigned.isEmpty { old.order = nil } // Redo performs the same append.
+        applyStylesheetChange(mutateStyles: { styles in
+            styles[key] = nil
+            for role in assigned { styles[role]?.order = nil }
+        })
         if let undo = document?.editorUndoManager {
             undo.registerUndo(withTarget: self) { target in
                 _ = target.addStyle(old, key: key, actionName: actionName)

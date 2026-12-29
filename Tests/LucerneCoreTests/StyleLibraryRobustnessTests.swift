@@ -21,6 +21,32 @@ final class StyleLibraryRobustnessTests: XCTestCase {
         try Data(contents.utf8).write(to: library.fileURL)
     }
 
+    func testSavingStyleAppendsAfterLegacyEntriesAndKeepsLocalOrder() {
+        let library = temporaryLibrary()
+        defer { try? FileManager.default.removeItem(at: library.fileURL.deletingLastPathComponent()) }
+        XCTAssertTrue(library.save([
+            "top": ParagraphStyleDef(name: "Top", order: 2.5, markdown: "p"),
+            "body": ParagraphStyleDef(name: "Body", markdown: "p"),
+            "extra": ParagraphStyleDef(name: "Alpha", markdown: "p"),
+        ]))
+        let pushed = ParagraphStyleDef(name: "Pushed", order: 0, markdown: "p")
+        XCTAssertTrue(library.saveStyle(pushed, forKey: "new"))
+        XCTAssertTrue(library.saveStyle(pushed, forKey: "extra"))
+        let reloaded = StyleLibrary(fileURL: library.fileURL).load()
+        XCTAssertEqual(LucerneDocumentModel.orderedStyleRoles(in: reloaded),
+                       ["top", "body", "extra", "new"])
+        XCTAssertEqual(reloaded["top"]?.order, 2.5)
+        XCTAssertEqual(reloaded["extra"]?.name, "Pushed")
+    }
+
+    func testSavingStyleWithoutOrderAppendsToUnorderedLibrary() {
+        let library = temporaryLibrary()
+        defer { try? FileManager.default.removeItem(at: library.fileURL.deletingLastPathComponent()) }
+        XCTAssertTrue(library.save(["z": ParagraphStyleDef(name: "Z", markdown: "p")]))
+        XCTAssertTrue(library.saveStyle(ParagraphStyleDef(name: "A", markdown: "p"), forKey: "a"))
+        XCTAssertEqual(LucerneDocumentModel.orderedStyleRoles(in: library.load()), ["z", "a"])
+    }
+
     func testMissingFileIsNotAFailure() {
         let library = temporaryLibrary()
         XCTAssertTrue(library.load().isEmpty)
