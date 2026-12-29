@@ -39,12 +39,11 @@ public enum HistoryPruner {
         var snapshots = history
         let newest = snapshots.max(by: { $0.timestamp < $1.timestamp })
         if newest?.markdown != markdown {
-            // Entry names have one-second granularity (see entryName), so two saves in
-            // the same second would collide into one ZIP entry name. Nudge the new
-            // snapshot forward whole seconds until its name is unique (2.8). A few
-            // seconds' drift doesn't perturb the age-based pruning buckets below.
+            // The newest timestamp determines both pruning and duplicate detection.
+            // A clock correction must not put this save behind an older edit.
+            // Archive names have second precision, so advance past any collision.
             let takenNames = Set(snapshots.map { entryName(for: $0.timestamp) })
-            var stamp = now
+            var stamp = max(now, newest?.timestamp ?? now)
             while takenNames.contains(entryName(for: stamp)) {
                 stamp = stamp.addingTimeInterval(1)
             }

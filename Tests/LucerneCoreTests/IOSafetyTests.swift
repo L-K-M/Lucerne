@@ -79,6 +79,28 @@ final class IOSafetyTests: XCTestCase {
         XCTAssertEqual(Set(names).count, names.count, "history entry names must be unique")
     }
 
+    func testClockRollbackKeepsLatestProseAfterArchiveRoundTrip() throws {
+        // Fill the recent tier and its first hourly bucket before the clock moves back.
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        var history: [HistorySnapshot] = []
+        for i in 0..<13 {
+            history = HistoryPruner.updated(history: history, addingMarkdown: "edit \(i)",
+                                            now: start.addingTimeInterval(Double(i) * 10))
+        }
+        let corrected = start.addingTimeInterval(-10)
+        let data = try HistoryArchiveWriter.write(
+            history: &history, addingMarkdown: "final", now: corrected
+        ) { snapshots in
+            try LuceArchive.write(model: DefaultDocuments.empty(), images: [:], history: snapshots)
+        }
+
+        let reopened = try LuceArchive.read(data).history
+        XCTAssertEqual(reopened.last?.markdown, "final")
+        XCTAssertEqual(reopened.dropLast().last?.markdown, "edit 12")
+        XCTAssertEqual(HistoryPruner.updated(history: reopened, addingMarkdown: "final",
+                                              now: corrected), reopened)
+    }
+
     func testHistoryUpdateCommitsOnlyAfterArchiveSucceeds() throws {
         let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
         let original = [HistorySnapshot(timestamp: timestamp, markdown: "old prose")]

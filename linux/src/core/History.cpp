@@ -54,12 +54,13 @@ QVector<HistorySnapshot> updated(const QVector<HistorySnapshot> &history,
             return a.timestamp < b.timestamp;
         });
     if (newest == snapshots.end() || newest->markdown != markdown) {
-        // Entry names have one-second granularity, so two saves in the same
-        // second would collide into one ZIP entry name; nudge forward whole
-        // seconds until the name is unique.
+        // A clock correction must not put this save behind an older edit.
+        // Archive names have second precision, so advance past any collision.
         QSet<QString> takenNames;
         for (const HistorySnapshot &s : snapshots) takenNames.insert(entryName(s.timestamp));
         QDateTime stamp = now.toUTC();
+        if (newest != snapshots.end() && newest->timestamp > stamp)
+            stamp = newest->timestamp.toUTC();
         while (takenNames.contains(entryName(stamp))) stamp = stamp.addSecs(1);
         snapshots.append({stamp, markdown});
     }
