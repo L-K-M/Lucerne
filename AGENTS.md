@@ -69,7 +69,8 @@ dragging, multi-page editing); that still needs a human on a Mac. When you chang
 code:
 
 - If you are on a Mac, run `swift build` / `swift test` and fix what breaks.
-- If you are not, reason carefully and lean on the CI signal. Do not claim a build
+- If you are not, reason carefully and start the macOS job by hand (see
+  [Mac checks on GitHub](#mac-checks-on-github)). Do not claim a build
   passes that you have not seen pass.
 
 ## Architecture at a glance
@@ -243,7 +244,7 @@ summary is [`docs/roadmap.md`](docs/roadmap.md), and the shipped-feature checkli
    contract third-party tools build against — keep it exact.
 2. If it affects layout, add/adjust a geometry test in `Tests/`.
 3. Update `PROGRESS.md` (and this file if architecture shifts).
-4. On a Mac: `swift build && swift test`. Otherwise rely on CI.
+4. On a Mac: `swift build && swift test`. Otherwise start the macOS job by hand.
 5. Update `ANALYSIS.md` when work resolves, adds, or reprioritizes live backlog.
 
 ## Licensing
@@ -263,6 +264,14 @@ summary is [`docs/roadmap.md`](docs/roadmap.md), and the shipped-feature checkli
   `common-licenses` texts) and fails on any file it cannot attribute. Record
   Lucerne's own files and any gaps in `linux/packaging/appimage-notices.json`
   with a reason. Keep the CI and release checks of those files passing.
+
+## Mac checks on GitHub
+
+GitHub has few Mac machines, so its Mac jobs run only for releases and when
+started by hand: `gh workflow run ci.yml --ref <branch>`. On pull requests
+they are skipped. After changing code that only a Mac can build, run the build
+and the tests on a Mac before merging, or start the job by hand and wait for
+it.
 
 <!-- shared-rules:start -->
 

@@ -5,8 +5,9 @@ Phase 0 (the portable `LucerneCore` Swift target, Linux CI, and the shared
 conformance corpus in `Tests/Fixtures`) and Phase 1 (the Qt 6 port, in
 [`linux/`](../linux/README.md)) both landed; the fixture corpus described in
 §3, aspirational when this was written, now exists and is round-tripped by
-both implementations' test suites on every push. The research and option
-analysis below are kept as the design record.*
+both implementations' test suites: Qt and Linux on pull requests and main
+pushes, and native macOS for releases and hand-started CI runs. The research
+and option analysis below are kept as the design record.*
 
 ## TL;DR
 
