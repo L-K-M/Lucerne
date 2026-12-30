@@ -2622,10 +2622,11 @@ public final class EditorController: NSObject {
         var def = base
         let attrs = currentAttributes()
         if let font = attrs[.font] as? NSFont {
-            def.font = font.familyName ?? font.fontName
+            let requested = FontIntent.requested(in: attrs)
+            def.font = requested.family
             def.size = Double(font.pointSize)
-            def.bold = FontResolver.isBold(font)
-            def.italic = FontResolver.isItalic(font)
+            def.bold = requested.bold
+            def.italic = requested.italic
         }
         def.underline = ((attrs[.underlineStyle] as? Int) ?? 0) != 0
         if let color = attrs[.foregroundColor] as? NSColor {

@@ -225,17 +225,12 @@ public enum AttributedStringReader {
 
         let font = (attrs[.font] as? NSFont) ?? NSFont.systemFont(ofSize: 12)
         // When the font system substituted, the builder stashed the *requested*
-        // family + traits here; trust that over the resolved substitute so a save on
-        // a Mac lacking the font doesn't rewrite the document's font names (1.3).
-        let intent = FontIntent.decode(attrs[.lucerneIntendedFont])
-
-        let isBold = intent?.bold ?? FontResolver.isBold(font)
-        let isItalic = intent?.italic ?? FontResolver.isItalic(font)
-        if isBold != (styleDef.bold ?? false) { run.bold = isBold }
-        if isItalic != (styleDef.italic ?? false) { run.italic = isItalic }
-
-        let family = intent?.family ?? (font.familyName ?? font.fontName)
-        if family != (styleDef.font ?? "Helvetica") { run.font = family }
+        // family + traits; those win over the resolved substitute so a save on a Mac
+        // lacking the font doesn't rewrite the document's font names (1.3).
+        let requested = FontIntent.requested(in: attrs)
+        if requested.bold != (styleDef.bold ?? false) { run.bold = requested.bold }
+        if requested.italic != (styleDef.italic ?? false) { run.italic = requested.italic }
+        if requested.family != (styleDef.font ?? "Helvetica") { run.font = requested.family }
 
         let size = Double(font.pointSize)
         if abs(size - (styleDef.size ?? 12)) > eps { run.size = size }
