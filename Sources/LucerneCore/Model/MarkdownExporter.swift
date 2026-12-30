@@ -140,7 +140,10 @@ public enum MarkdownExporter {
             guard let cell = paragraph.cell,
                   cell.row >= 0, cell.row < rowCount,
                   cell.column >= 0, cell.column < columnCount else { continue }
-            grid[cell.row][cell.column] = tableCellText(for: paragraph)
+            // Multiple paragraphs can occupy one cell. Keep them in document
+            // order without inserting a newline that would end the pipe row.
+            if !grid[cell.row][cell.column].isEmpty { grid[cell.row][cell.column] += "<br>" }
+            grid[cell.row][cell.column] += tableCellText(for: paragraph)
         }
 
         // GFM requires a header row followed by a delimiter row. The model has no

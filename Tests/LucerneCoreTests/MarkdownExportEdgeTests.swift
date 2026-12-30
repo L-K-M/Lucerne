@@ -43,6 +43,18 @@ final class MarkdownExportEdgeTests: XCTestCase {
         XCTAssertTrue(md.contains("| C | D |"), md)   // body row
     }
 
+    func testTwoParagraphsInOneCellKeepBothLines() {
+        let model = makeModel(body: [
+            cellParagraph("first", table: "t1", row: 0, column: 0),
+            Paragraph(id: "continued", style: "body",
+                      cell: TableCellModel(table: "t1", row: 0, column: 0),
+                      runs: [Run(text: "second")]),
+            cellParagraph("next", table: "t1", row: 0, column: 1),
+        ])
+        let md = MarkdownExporter.export(model)
+        XCTAssertTrue(md.contains("| first<br>second | next |"), md)
+    }
+
     func testPipeInsideCellIsEscaped() {
         let model = makeModel(body: [
             cellParagraph("a|b", table: "t2", row: 0, column: 0),
