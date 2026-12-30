@@ -44,8 +44,7 @@ public enum MarkdownExporter {
                 continue
             }
             let style = model.resolvedStyle(for: paragraph.style)
-            let inline = inlineMarkdown(for: paragraph)
-            blocks.append(block(inline: inline, markdownRole: style.markdown))
+            blocks.append(block(paragraph, markdownRole: style.markdown))
             i += 1
         }
 
@@ -70,7 +69,15 @@ public enum MarkdownExporter {
 
     // MARK: - Blocks
 
-    private static func block(inline: String, markdownRole: String) -> String {
+    private static func block(_ paragraph: Paragraph, markdownRole: String) -> String {
+        // Indented code renders emphasis markers and escape characters literally.
+        if markdownRole == "code" {
+            let text = paragraph.plainText
+                .replacingOccurrences(of: "\r\n", with: "\n")
+                .replacingOccurrences(of: "\r", with: "\n")
+            return "    " + text.replacingOccurrences(of: "\n", with: "\n    ")
+        }
+        let inline = inlineMarkdown(for: paragraph)
         switch markdownRole {
         case "h1": return "# " + inline
         case "h2": return "## " + inline
@@ -78,7 +85,6 @@ public enum MarkdownExporter {
         case "h4": return "#### " + inline
         case "li": return "- " + inline
         case "blockquote": return "> " + inline
-        case "code": return "    " + inline      // indented code block
         default:   return blockEscape(inline)    // "p" and anything unknown
         }
     }
@@ -162,7 +168,7 @@ public enum MarkdownExporter {
     /// Fallback when no sane GFM grid can be derived: the cells as plain blocks.
     private static func plainBlocks(_ cells: [Paragraph], model: LucerneDocumentModel) -> String {
         cells.map {
-            block(inline: inlineMarkdown(for: $0),
+            block($0,
                   markdownRole: model.resolvedStyle(for: $0.style).markdown)
         }.joined(separator: "\n\n")
     }

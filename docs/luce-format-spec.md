@@ -491,6 +491,9 @@ derivation so tools can produce comparable output.
    `h1` → `# `, `h2` → `## `, `h3` → `### `, `h4` → `#### `, `li` → `- `,
    `blockquote` → `> `, `code` → four leading spaces (an indented code block),
    and `p` (or anything else) → no prefix.
+   For a `code` block, concatenate the literal run text, normalize CRLF and CR
+   to LF, and indent every line by four spaces. Skip rules 3 and 4 because
+   Markdown renders their extra punctuation as part of the code.
 3. Within a paragraph, each run's text is emitted with emphasis markers from its
    **run-level** `bold`/`italic` only: bold → `**…**`, italic → `*…*`, both →
    `***…***`. Style-level bold/italic (e.g. a heading that is bold by definition) is

@@ -28,6 +28,17 @@ final class MarkdownExportEdgeTests: XCTestCase {
                   runs: [Run(text: text)])
     }
 
+    func testCodeParagraphPreservesLiteralTextOnEveryLine() {
+        let code = Paragraph(id: "p", style: "code", runs: [
+            Run(text: "a_b[i] * ", bold: true),
+            Run(text: "2\r\n  # `x` \\y\nend", italic: true)
+        ])
+        var model = makeModel(body: [code])
+        model.styles = DefaultDocuments.starterLibraryStyles()
+        XCTAssertEqual(MarkdownExporter.export(model),
+                       "    a_b[i] * 2\n      # `x` \\y\n    end\n")
+    }
+
     // MARK: - Tables
 
     func testTwoByTwoTableExportsAsGFMPipeTable() {
