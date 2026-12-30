@@ -442,6 +442,9 @@ public final class EditorController: NSObject {
             let target = metrics.viewFrame(forObjectFrame: frame)
             if view.frame != target { view.frame = target }
             view.standoff = CGFloat(object.standoff)
+            // On opening, the pictures arrive after the views.
+            let image = object.src.flatMap { images[$0] }
+            if view.image !== image { view.image = image }
         }
 
         for (id, view) in imageViews where !present.contains(id) {
