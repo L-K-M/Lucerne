@@ -71,6 +71,20 @@ final class MissingFontTests: XCTestCase {
                        [Run(text: "hello", font: missing), Run(text: "!", bold: true, font: missing)])
     }
 
+    /// A document can also name a single face. Its family has another name, so it is
+    /// remembered like a missing font.
+    func testTheNameOfAFaceStaysOnlyWhileItFits() throws {
+        let (light, _) = try editor(Run(text: "hello", font: "Helvetica-Light"))
+        XCTAssertEqual(try saved(light), Run(text: "hello", font: "Helvetica-Light"))
+        light.toggleBold()
+        XCTAssertEqual(try saved(light), Run(text: "hello", bold: true, font: "Helvetica-Light"))
+
+        let (heavy, _) = try editor(Run(text: "hello", font: "Georgia-Bold"))
+        XCTAssertEqual(try saved(heavy), Run(text: "hello", font: "Georgia-Bold"))
+        heavy.toggleBold()
+        XCTAssertEqual(try saved(heavy), Run(text: "hello", font: "Georgia"))
+    }
+
     func testRedefiningAStyleKeepsTheName() throws {
         let style = ParagraphStyleDef(name: "Body", font: missing, size: 12, bold: false, markdown: "p")
         let (editor, _) = try editor(Run(text: "hello"), style: style)
