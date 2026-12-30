@@ -82,6 +82,23 @@ private slots:
         QCOMPARE(updated.last().timestamp, now.addSecs(1));
     }
 
+    void clockRollbackKeepsLatestProse() {
+        // Fill the recent tier and its first hourly bucket before the clock moves back.
+        const QDateTime start = utc(2026, 6, 1, 12, 15);
+        QVector<HistorySnapshot> history;
+        for (int i = 0; i < 13; ++i)
+            history = HistoryPruner::updated(history, QStringLiteral("edit %1").arg(i),
+                                             start.addSecs(i * 10));
+
+        const QDateTime corrected = start.addSecs(-10);
+        const auto updated = HistoryPruner::updated(history, "final", corrected);
+        QCOMPARE(updated.last().markdown, QStringLiteral("final"));
+        QCOMPARE(updated.at(updated.size() - 2).markdown, QStringLiteral("edit 12"));
+        const auto same = HistoryPruner::updated(updated, "final", corrected);
+        QCOMPARE(same.size(), updated.size());
+        QCOMPARE(same.last().timestamp, updated.last().timestamp);
+    }
+
     void recentSnapshotsAreAllKept() {
         QVector<HistorySnapshot> history;
         const QDateTime now = utc(2026, 6, 1);
