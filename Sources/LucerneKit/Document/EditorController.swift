@@ -613,7 +613,56 @@ public final class EditorController: NSObject {
         tv?.window?.makeFirstResponder(tv)
     }
 
+    /// Where the user is working: the selection, and how the next letter looks.
+    private struct Caret {
+        let selection: [NSValue]
+        let typing: [NSAttributedString.Key: Any]
+    }
+
+    /// The text alone isn't enough to go back: replacing all of it leaves the caret
+    /// at the end.
+    private struct EditingState {
+        let text: NSAttributedString
+        let caret: Caret
+    }
+
+    private func editingCaret() -> Caret {
+        let tv = formattingTextView()
+        return Caret(selection: tv?.selectedRanges ?? [], typing: tv?.typingAttributes ?? [:])
+    }
+
+    private func editingState(caret: Caret? = nil) -> EditingState {
+        EditingState(text: NSAttributedString(attributedString: textStorage), caret: caret ?? editingCaret())
+    }
+
+    private func restore(_ state: EditingState) {
+        let selection = formattingTextView()?.selectedRanges
+        textStorage.setAttributedString(state.text)
+        relayoutText(syncImages: false)
+        guard let tv = formattingTextView(), let last = state.caret.selection.last?.rangeValue,
+              NSMaxRange(last) <= textStorage.length else { return }
+        tv.selectedRanges = state.caret.selection
+        tv.typingAttributes = state.caret.typing
+        // The user has gone elsewhere since: show the change, as for typed text.
+        if tv.selectedRanges != selection { tv.scrollRangeToVisible(tv.selectedRange()) }
+    }
+
+    /// Registers the step back to `state`. Its Redo returns to the caret as it is now,
+    /// not to where the user is when choosing Undo.
+    private func registerUndo(_ name: String, to state: EditingState) {
+        guard let undo = document?.editorUndoManager else { return }
+        let caret = editingCaret()
+        undo.registerUndo(withTarget: self) { target in
+            let redo = target.editingState(caret: caret)
+            target.restore(state)
+            target.registerUndo(name, to: redo)
+            target.document?.editorDidChange()
+        }
+        undo.setActionName(name)
+    }
+
     /// Whole-text snapshot undo for attribute edits (small letters → cheap & exact).
+    /// `changes` also has to leave the caret and the typing attributes as Redo should.
     private func withUndo(_ name: String, _ changes: () -> Void) {
         guard let storage = activeTextView?.textStorage else { changes(); return }
         // During a try-on session every preview applies for real but registers
@@ -623,24 +672,20 @@ public final class EditorController: NSObject {
             relayoutText(syncImages: false)
             return
         }
-        let before = storage.copy() as! NSAttributedString
+        let before = editingState()
         changes()
         relayoutText(syncImages: false)
         // A no-op change (e.g. a style/paragraph command whose loop never ran on
         // the trailing empty paragraph) must not register a junk undo step or
         // dirty the document. The relayout above already ran and is cheap.
-        guard !before.isEqual(to: storage) else { return }
-        if let undo = document?.editorUndoManager {
-            undo.registerUndo(withTarget: self) { $0.restoreText(before, name: name) }
-            undo.setActionName(name)
-        }
+        guard !before.text.isEqual(to: storage) else { return }
+        registerUndo(name, to: before)
         document?.editorDidChange()
     }
 
     // MARK: - Format try-on session (single-undo live preview)
 
-    private var previewSnapshot: NSAttributedString?
-    private var previewTypingAttributes: [NSAttributedString.Key: Any]?
+    private var previewStart: EditingState?
     private var suppressUndoRegistration = false
 
     /// Starts a live format try-on (typeface or paragraph style): previews apply
@@ -651,49 +696,28 @@ public final class EditorController: NSObject {
         // (or a color-well drag) can begin before the first's endFormatPreview
         // runs. Re-snapshotting here would replace the first session's baseline
         // and make its edits uncommittable — keep the live snapshot instead.
-        guard previewSnapshot == nil else { return }
-        previewSnapshot = textStorage.copy() as? NSAttributedString
-        previewTypingAttributes = formattingTextView()?.typingAttributes
+        guard previewStart == nil else { return }
+        previewStart = editingState()
         suppressUndoRegistration = true
     }
 
     /// Ends the try-on. Commit keeps what's showing and registers a single undo
     /// step (named for the control — "Font", "Apply Style") back to the
-    /// pre-session text; cancel restores the snapshot (and the typing attributes,
-    /// for a caret-only preview).
+    /// pre-session text; cancel restores what was there before (for a caret-only
+    /// preview, that is only the typing attributes).
     public func endFormatPreview(commit: Bool, actionName: String) {
         suppressUndoRegistration = false
-        guard let before = previewSnapshot else { return }
-        previewSnapshot = nil
-        let typing = previewTypingAttributes
-        previewTypingAttributes = nil
+        guard let before = previewStart else { return }
+        previewStart = nil
         if commit {
-            guard !before.isEqual(to: textStorage) else { return }
-            if let undo = document?.editorUndoManager {
-                undo.registerUndo(withTarget: self) { $0.restoreText(before, name: actionName) }
-                undo.setActionName(actionName)
-            }
+            guard !before.text.isEqual(to: textStorage) else { return }
+            registerUndo(actionName, to: before)
             document?.editorDidChange()
+        } else if before.text.isEqual(to: textStorage) {
+            formattingTextView()?.typingAttributes = before.caret.typing
         } else {
-            if !before.isEqual(to: textStorage) {
-                textStorage.setAttributedString(before)
-                relayoutText(syncImages: false)
-            }
-            if let typing { formattingTextView()?.typingAttributes = typing }
+            restore(before)
         }
-    }
-
-    private func restoreText(_ snapshot: NSAttributedString, name: String) {
-        let storage = textStorage
-        let redo = storage.copy() as! NSAttributedString
-        storage.setAttributedString(snapshot)
-        relayoutText(syncImages: false)
-        if let tv = activeTextView { syncCaretStyleRole(in: tv) }
-        if let undo = document?.editorUndoManager {
-            undo.registerUndo(withTarget: self) { $0.restoreText(redo, name: name) }
-            undo.setActionName(name)
-        }
-        document?.editorDidChange()
     }
 
     public func toggleBold() { toggleTrait(.boldFontMask, name: "Bold") }
@@ -785,6 +809,12 @@ public final class EditorController: NSObject {
     /// inherit them too). Indents remain per-paragraph.
     public func setTabStops(_ tabs: [NSTextTab]) {
         guard let tv = formattingTextView(), let storage = tv.textStorage else { return }
+        func updateTyping() {
+            let typingPS = (tv.typingAttributes[.paragraphStyle] as? NSParagraphStyle)?.mutableCopy()
+                as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
+            typingPS.tabStops = tabs
+            tv.typingAttributes[.paragraphStyle] = typingPS
+        }
 
         if storage.length > 0 {
             withUndo("Tab Stops") {
@@ -807,13 +837,11 @@ public final class EditorController: NSObject {
                                          range: NSRange(location: terminator, length: 1))
                 }
                 storage.endEditing()
+                updateTyping()
             }
+        } else {
+            updateTyping()
         }
-
-        let typingPS = (tv.typingAttributes[.paragraphStyle] as? NSParagraphStyle)?.mutableCopy()
-            as? NSMutableParagraphStyle ?? NSMutableParagraphStyle()
-        typingPS.tabStops = tabs
-        tv.typingAttributes[.paragraphStyle] = typingPS
     }
 
     private func modifyParagraphStyle(name: String, _ transform: @escaping (NSMutableParagraphStyle) -> Void) {
@@ -1442,11 +1470,11 @@ public final class EditorController: NSObject {
                 }
             }
             storage.endEditing()
-        }
-        // Keep continued typing in the list (or out of it): match the caret's paragraph.
-        let probe = min(tv.selectedRange().location, storage.length - 1)
-        if probe >= 0, probe < storage.length {
-            tv.typingAttributes = storage.attributes(at: probe, effectiveRange: nil)
+            // Keep continued typing in the list (or out of it): match the caret's paragraph.
+            let probe = min(tv.selectedRange().location, storage.length - 1)
+            if probe >= 0, probe < storage.length {
+                tv.typingAttributes = storage.attributes(at: probe, effectiveRange: nil)
+            }
         }
         setPagesNeedDisplay()
     }
@@ -2614,7 +2642,7 @@ public final class EditorController: NSObject {
     public func deleteStyle(_ key: String, actionName: String = "Delete Style") {
         guard key != LucerneDocumentModel.defaultStyleRole,
               let old = model.styles[key] else { return }
-        let beforeText = textStorage.copy() as! NSAttributedString
+        let before = editingState()
         applyStylesheetChange(mutateStyles: { $0[key] = nil },
                               mutateBody: { body in
             for index in body.indices where body[index].style == key {
@@ -2623,18 +2651,16 @@ public final class EditorController: NSObject {
         })
         if let undo = document?.editorUndoManager {
             undo.registerUndo(withTarget: self) { target in
-                target.restoreDeletedStyle(key, def: old, text: beforeText, actionName: actionName)
+                target.restoreDeletedStyle(key, def: old, state: before, actionName: actionName)
             }
             undo.setActionName(actionName)
         }
     }
 
     private func restoreDeletedStyle(_ key: String, def: ParagraphStyleDef,
-                                     text: NSAttributedString, actionName: String) {
+                                     state: EditingState, actionName: String) {
         model.styles[key] = def
-        textStorage.setAttributedString(text)
-        refreshTypingAttributesAfterStyleChange()
-        relayoutText(syncImages: false)
+        restore(state)
         document?.editorDidChange()
         selectionObserver?(self)
         if let undo = document?.editorUndoManager {
