@@ -117,7 +117,8 @@ private:
     void pushObjectsCommand(const QString &text, const QVector<PlacedObject> &before,
                             const QVector<PlacedObject> &after,
                             const QMap<QString, QByteArray> &addedImages = {});
-    void applyParagraphStyleFormats(QTextCursor &cursor, const QString &role);
+    void applyParagraphStyleFormats(QTextCursor &cursor, const QString &role,
+                                    const ParagraphStyle &oldStyle);
 
     DocumentModel m_model;
     QMap<QString, QByteArray> m_images;
