@@ -190,7 +190,9 @@ The Linux core has no Rigi dependency, but it does link UpdraftCore.
   the source of truth for text *while editing*. On save we read the text storage
   back into the model (`Text/AttributedStringReader`). Paragraph style *roles* are
   carried as a custom attribute (`.lucerneStyleRole`) so they survive round-trips
-  instead of being guessed from font size.
+  instead of being guessed from font size. A role change can leave the caret
+  in place. Keep its typing attributes in sync on apply, undo and redo so
+  typing and rich paste use the same role as the paragraph.
 - Custom attributed-string keys live in `Text/LucerneAttributes.swift`.
 - **Style definitions are baked into the storage at apply time.** Editing a
   definition must re-apply it (`EditorController.applyStylesheetChange`, the S3

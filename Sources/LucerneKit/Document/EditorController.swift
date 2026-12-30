@@ -688,6 +688,7 @@ public final class EditorController: NSObject {
         let redo = storage.copy() as! NSAttributedString
         storage.setAttributedString(snapshot)
         relayoutText(syncImages: false)
+        if let tv = activeTextView { syncCaretStyleRole(in: tv) }
         if let undo = document?.editorUndoManager {
             undo.registerUndo(withTarget: self) { $0.restoreText(redo, name: name) }
             undo.setActionName(name)
@@ -996,7 +997,34 @@ public final class EditorController: NSObject {
                 }
             }
             storage.endEditing()
+            syncCaretStyleRole(in: tv)
         }
+    }
+
+    /// Changing attributes in storage need not move the caret. TextKit can then
+    /// keep the old role for typing and rich paste until the next selection change.
+    private func syncCaretStyleRole(in tv: PageTextView) {
+        let caret = tv.selectedRange()
+        guard caret.length == 0, caret.location <= textStorage.length,
+              textStorage.length > 0 else { return }
+        let paragraph = (textStorage.string as NSString).paragraphRange(for: caret)
+        let typingRole = tv.typingAttributes[.lucerneStyleRole] as? String
+        guard paragraph.length > 0 else {
+            let trailing = textStorage.attribute(.lucerneTrailingStyleRole, at: textStorage.length - 1,
+                                                 effectiveRange: nil) as? String
+            if trailing != typingRole { syncTrailingTypingAttributes(in: tv) }
+            return
+        }
+        let current = textStorage.attributes(at: paragraph.location, effectiveRange: nil)
+        guard let role = current[.lucerneStyleRole] as? String, role != typingRole else { return }
+
+        // Keep pending character formatting at the insertion point. The rebuilt
+        // paragraph owns the indents, list and identity, even at a run boundary.
+        var typing = Self.restyledTypingAttributes(tv.typingAttributes, role: role, in: model)
+        for key: NSAttributedString.Key in [.paragraphStyle, .lucerneParagraphID, .lucerneList] {
+            typing[key] = current[key]
+        }
+        tv.typingAttributes = typing
     }
 
     /// Re-applies one paragraph through the normal model bridge: the reader captures

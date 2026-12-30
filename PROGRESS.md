@@ -89,6 +89,8 @@ whole app still needs on-device QA (CI only verifies build + automated tests).
 - [x] Alignment (left/center/right/justified)
 - [x] Line spacing & paragraph spacing
 - [x] Named paragraph styles (Body, Heading 1/2, List Item, Block Quote)
+- [x] Typing and rich paste pick up the new paragraph style without having to
+  move the caret first, including after Undo and Redo.
 - [x] **User-editable stylesheet** (STYLES.md) — every chooser (toolbar, palette,
   menus, context menu, ⌃⌘1–9) is driven by the *document's* styles in their
   `order`; New Style from Selection / Redefine from Selection / Duplicate /
