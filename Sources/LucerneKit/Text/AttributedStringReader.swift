@@ -190,6 +190,21 @@ public enum AttributedStringReader {
         p.indent = indent.right == nil ? nil : indent
     }
 
+    /// With no characters or paragraph separator, only the caret carries formatting.
+    static func emptyParagraph(typingAttributes attrs: [NSAttributedString.Key: Any],
+                               in model: LucerneDocumentModel) -> Paragraph {
+        let role = attrs[.lucerneStyleRole] as? String ?? defaultRole(in: model.styles)
+        var paragraph = emptyParagraph(role: role,
+                                       paragraphStyle: attrs[.paragraphStyle] as? NSParagraphStyle,
+                                       styleDef: model.resolvedStyle(for: role))
+        if let id = attrs[.lucerneParagraphID] as? String ?? model.body.first?.id {
+            paragraph.id = id
+        }
+        paragraph.list = ListItemCodec.decode(attrs[.lucerneList])
+        stripDerivedListIndent(&paragraph)
+        return paragraph
+    }
+
     private static func emptyParagraph(role: String,
                                        paragraphStyle ps: NSParagraphStyle? = nil,
                                        styleDef: ParagraphStyleDef? = nil) -> Paragraph {

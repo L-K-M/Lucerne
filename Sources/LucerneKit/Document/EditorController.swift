@@ -90,20 +90,21 @@ public final class EditorController: NSObject {
         textStorage.setAttributedString(attributed)
         relayoutText(syncImages: true)
 
-        // Seed typing attributes from the first paragraph so an empty document
-        // still types in the Body style rather than the system default.
         if let first = pages.first?.textView {
-            let role = self.model.body.first?.style ?? LucerneDocumentModel.defaultStyleRole
-            let id = self.model.body.first?.id ?? IDGenerator.next("p")
-            first.typingAttributes = AttributedStringBuilder.typingAttributes(
-                role: role, in: self.model, paragraphID: id)
+            let paragraph = self.model.body.first ?? Paragraph(
+                id: IDGenerator.next("p"), style: LucerneDocumentModel.defaultStyleRole, runs: [])
+            first.typingAttributes = AttributedStringBuilder.typingAttributes(for: paragraph, in: self.model)
         }
     }
 
     /// Folds the live text storage back into the canonical model (run on save).
     public func snapshotModel() -> LucerneDocumentModel {
         var snapshot = model
-        snapshot.body = AttributedStringReader.paragraphs(from: textStorage, styles: model.styles)
+        if textStorage.length == 0, let view = activeTextView ?? pages.first?.textView {
+            snapshot.body = [AttributedStringReader.emptyParagraph(typingAttributes: view.typingAttributes, in: model)]
+        } else {
+            snapshot.body = AttributedStringReader.paragraphs(from: textStorage, styles: model.styles)
+        }
         deduplicateParagraphIDs(in: &snapshot.body)
         // Spec §5: a writer MUST define every role a paragraph references. A role
         // can dangle (e.g. undoing a style's creation while text still names it,

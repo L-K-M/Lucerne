@@ -84,11 +84,15 @@ public enum AttributedStringBuilder {
     public static func typingAttributes(role: String, in model: LucerneDocumentModel,
                                         paragraphID: String,
                                         list: ListItemModel? = nil) -> [NSAttributedString.Key: Any] {
-        let style = model.resolvedStyle(for: role)
-        let ps = makeParagraphStyle(Paragraph(id: paragraphID, style: role, list: list, runs: []),
-                                    style: style)
+        typingAttributes(for: Paragraph(id: paragraphID, style: role, list: list, runs: []), in: model)
+    }
+
+    static func typingAttributes(for paragraph: Paragraph, in model: LucerneDocumentModel)
+        -> [NSAttributedString.Key: Any] {
+        let style = model.resolvedStyle(for: paragraph.style)
+        let ps = makeParagraphStyle(paragraph, style: style)
         return runAttributes(Run(text: ""), style: style, paragraphStyle: ps,
-                             role: role, paragraphID: paragraphID, list: list)
+                             role: paragraph.style, paragraphID: paragraph.id, list: paragraph.list)
     }
 
     // MARK: - Runs
