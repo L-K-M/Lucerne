@@ -713,13 +713,18 @@ void PageCanvas::handleReturn() {
     const QString hint = m_editor->model().resolvedStyle(role).markdown;
     const bool headingEnd = m_cursor.atBlockEnd()
         && (hint == QLatin1String("h1") || hint == QLatin1String("h2")
-            || hint == QLatin1String("h3") || hint == QLatin1String("h4"));
+            || hint == QLatin1String("h3") || hint == QLatin1String("h4"))
+        && m_editor->styles().contains(DocumentModel::defaultStyleRole());
 
-    m_cursor.insertBlock(m_cursor.blockFormat(),
-                         freshParagraphCharFormat(bcf, /*clearListAndBreak=*/false));
-    if (headingEnd
-        && m_editor->styles().contains(DocumentModel::defaultStyleRole()))
-        m_editor->applyStyle(m_cursor, DocumentModel::defaultStyleRole());
+    QTextBlockFormat next = m_cursor.blockFormat();
+    if (headingEnd) {
+        // What was set for this heading only, such as centering, ends with it.
+        Paragraph heading;
+        heading.style = role;
+        next = DocumentBridge::blockFormat(m_editor->model(), heading);
+    }
+    m_cursor.insertBlock(next, freshParagraphCharFormat(bcf, /*clearListAndBreak=*/false));
+    if (headingEnd) m_editor->applyStyle(m_cursor, DocumentModel::defaultStyleRole());
     m_cursor.endEditBlock();
     refreshCurrentFormat();
     ensureCursorVisible();

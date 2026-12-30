@@ -56,6 +56,10 @@ QTextBlockFormat blockFormat(const DocumentModel &model, const Paragraph &paragr
 /// base font so empty paragraphs type in the right face).
 QTextCharFormat blockCharFormat(const DocumentModel &model, const Paragraph &paragraph);
 
+/// The reverse of `blockFormat`: stores in `paragraph` what differs from its style.
+void readParagraphFormat(const QTextBlockFormat &format, const ParagraphStyle &style,
+                         Paragraph &paragraph);
+
 /// Rebuilds `doc` from the model's body (undo history is cleared).
 void build(QTextDocument *doc, const DocumentModel &model);
 

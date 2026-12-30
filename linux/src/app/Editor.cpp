@@ -311,18 +311,18 @@ QString Editor::styleRoleAt(const QTextCursor &cursor) const {
     return role.isEmpty() ? DocumentModel::defaultStyleRole() : role;
 }
 
-void Editor::applyParagraphStyleFormats(QTextCursor &cursor, const QString &role) {
-    // Rebuild the block's formats from the style while preserving run-level
-    // deltas captured against the OLD style (inline bold on a word survives a
-    // style change, like the Mac).
+void Editor::applyParagraphStyleFormats(QTextCursor &cursor, const QString &role,
+                                        const ParagraphStyle &oldStyle) {
+    // Rebuild the block's formats from the style while preserving the deltas
+    // captured against the OLD style (inline bold on a word and a centered
+    // paragraph survive a style change, like the Mac).
     QTextBlock block = cursor.block();
-    const QString oldRole = styleRoleAt(cursor);
-    const ParagraphStyle oldStyle = m_model.resolvedStyle(oldRole);
     const ParagraphStyle newStyle = m_model.resolvedStyle(role);
 
     Paragraph probe;
     probe.style = role;
     probe.id = block.charFormat().stringProperty(Props::ParagraphId);
+    DocumentBridge::readParagraphFormat(block.blockFormat(), oldStyle, probe);
     QTextBlockFormat bf = DocumentBridge::blockFormat(m_model, probe);
 
     QTextCharFormat bcf = DocumentBridge::blockCharFormat(m_model, probe);
@@ -387,7 +387,8 @@ void Editor::applyStyle(QTextCursor cursor, const QString &role) {
     QTextBlock block = m_doc->findBlock(start);
     while (block.isValid() && block.position() <= end) {
         QTextCursor blockCursor(block);
-        applyParagraphStyleFormats(blockCursor, role);
+        applyParagraphStyleFormats(blockCursor, role,
+                                   m_model.resolvedStyle(styleRoleAt(blockCursor)));
         block = block.next();
     }
     cursor.endEditBlock();
@@ -396,11 +397,12 @@ void Editor::applyStyle(QTextCursor cursor, const QString &role) {
 void Editor::redefineStyle(const QString &role, const ParagraphStyle &def) {
     QTextCursor cursor(m_doc);
     cursor.beginEditBlock();
+    const ParagraphStyle oldStyle = m_model.resolvedStyle(role);
     m_model.styles.insert(role, def);
     for (QTextBlock block = m_doc->begin(); block.isValid(); block = block.next()) {
         if (block.charFormat().stringProperty(Props::StyleRole) != role) continue;
         QTextCursor blockCursor(block);
-        applyParagraphStyleFormats(blockCursor, role);
+        applyParagraphStyleFormats(blockCursor, role, oldStyle);
     }
     cursor.endEditBlock();
 }

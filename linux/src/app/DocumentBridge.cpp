@@ -263,6 +263,49 @@ void build(QTextDocument *doc, const DocumentModel &model) {
     doc->setModified(false);
 }
 
+void readParagraphFormat(const QTextBlockFormat &bf, const ParagraphStyle &style,
+                         Paragraph &paragraph) {
+    const QString styleAlign = style.alignment.value_or(QString());
+    const QString blockAlign = alignmentToString(bf.alignment());
+    if (bf.hasProperty(QTextFormat::BlockAlignment)) {
+        if (blockAlign != (styleAlign.isEmpty() ? QStringLiteral("left") : styleAlign))
+            paragraph.align = blockAlign;
+    }
+    IndentModel indent;
+    bool hasIndent = false;
+    if (bf.leftMargin() != style.leftIndent.value_or(0)) {
+        indent.left = bf.leftMargin();
+        hasIndent = true;
+    }
+    if (bf.rightMargin() != style.rightIndent.value_or(0)) {
+        indent.right = bf.rightMargin();
+        hasIndent = true;
+    }
+    if (bf.textIndent() != style.firstLineIndent.value_or(0)) {
+        indent.firstLine = bf.textIndent();
+        hasIndent = true;
+    }
+    if (hasIndent) paragraph.indent = indent;
+
+    if (bf.topMargin() != style.spaceBefore.value_or(0))
+        paragraph.spaceBefore = bf.topMargin();
+    if (bf.bottomMargin() != style.spaceAfter.value_or(0))
+        paragraph.spaceAfter = bf.bottomMargin();
+
+    const double blockSpacing =
+        bf.lineHeightType() == QTextBlockFormat::ProportionalHeight
+            ? bf.lineHeight() / 100.0 : 1.0;
+    if (std::abs(blockSpacing - style.lineSpacing.value_or(1.0)) > 1e-9)
+        paragraph.lineSpacing = blockSpacing;
+
+    if (!bf.tabPositions().isEmpty()) {
+        QVector<TabStopModel> stops;
+        for (const QTextOption::Tab &tab : bf.tabPositions())
+            stops.append({tab.position, tabTypeToString(tab.type)});
+        paragraph.tabStops = stops;
+    }
+}
+
 QVector<Paragraph> readBody(const QTextDocument *doc, const DocumentModel &model) {
     QVector<Paragraph> body;
     QSet<QString> seenIds;
@@ -286,47 +329,7 @@ QVector<Paragraph> readBody(const QTextDocument *doc, const DocumentModel &model
         if (bcf.hasProperty(Props::TableCell))
             paragraph.cell = decodeCell(bcf.stringProperty(Props::TableCell));
 
-        // Paragraph-level deltas against the style role.
-        const QTextBlockFormat bf = block.blockFormat();
-        const QString styleAlign = style.alignment.value_or(QString());
-        const QString blockAlign = alignmentToString(bf.alignment());
-        if (bf.hasProperty(QTextFormat::BlockAlignment)) {
-            if (blockAlign != (styleAlign.isEmpty() ? QStringLiteral("left") : styleAlign))
-                paragraph.align = blockAlign;
-        }
-        IndentModel indent;
-        bool hasIndent = false;
-        if (bf.leftMargin() != style.leftIndent.value_or(0)) {
-            indent.left = bf.leftMargin();
-            hasIndent = true;
-        }
-        if (bf.rightMargin() != style.rightIndent.value_or(0)) {
-            indent.right = bf.rightMargin();
-            hasIndent = true;
-        }
-        if (bf.textIndent() != style.firstLineIndent.value_or(0)) {
-            indent.firstLine = bf.textIndent();
-            hasIndent = true;
-        }
-        if (hasIndent) paragraph.indent = indent;
-
-        if (bf.topMargin() != style.spaceBefore.value_or(0))
-            paragraph.spaceBefore = bf.topMargin();
-        if (bf.bottomMargin() != style.spaceAfter.value_or(0))
-            paragraph.spaceAfter = bf.bottomMargin();
-
-        const double blockSpacing =
-            bf.lineHeightType() == QTextBlockFormat::ProportionalHeight
-                ? bf.lineHeight() / 100.0 : 1.0;
-        if (std::abs(blockSpacing - style.lineSpacing.value_or(1.0)) > 1e-9)
-            paragraph.lineSpacing = blockSpacing;
-
-        if (!bf.tabPositions().isEmpty()) {
-            QVector<TabStopModel> stops;
-            for (const QTextOption::Tab &tab : bf.tabPositions())
-                stops.append({tab.position, tabTypeToString(tab.type)});
-            paragraph.tabStops = stops;
-        }
+        readParagraphFormat(block.blockFormat(), style, paragraph);
 
         // Runs: walk fragments, capturing only run-level deltas; adjacent
         // fragments with identical captured formatting merge into one run.

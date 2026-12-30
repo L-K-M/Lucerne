@@ -182,6 +182,118 @@ private slots:
         QCOMPARE(after.pageNumberStart, before.pageNumberStart);
     }
 
+    void applyStylePreservesParagraphFormat() {
+        DocumentModel model = DefaultDocuments::empty();
+        ParagraphStyle wide = model.resolvedStyle("quote");   // a style with a layout of its own
+        wide.alignment = "justified";
+        wide.leftIndent = 40;
+        wide.spaceBefore = 7;
+        wide.lineSpacing = 2.0;
+        model.styles.insert("quote", wide);
+
+        Paragraph own;
+        own.id = "p1";
+        own.style = "body";
+        own.align = "right";
+        own.indent = IndentModel{};
+        own.indent->left = 12;
+        own.indent->firstLine = 18;
+        own.lineSpacing = 1.5;
+        own.spaceAfter = 9;
+        own.tabStops = QVector<TabStopModel>{{144, "right"}};
+        own.runs.append(Run{QStringLiteral("own layout")});
+        Paragraph plain;
+        plain.id = "p2";
+        plain.style = "body";
+        plain.runs.append(Run{QStringLiteral("no layout")});
+        model.body = {own, plain};
+
+        Editor editor;
+        editor.loadModel(model, {});
+        QTextCursor cursor(editor.document());
+        cursor.select(QTextCursor::Document);
+        editor.applyStyle(cursor, QStringLiteral("quote"));
+        QVector<Paragraph> after = editor.snapshotModel().body;
+        QCOMPARE(after[0].style, QStringLiteral("quote"));
+        QCOMPARE(after[0].align, own.align);
+        QVERIFY(after[0].indent.has_value());
+        QCOMPARE(after[0].indent->left, own.indent->left);
+        QCOMPARE(after[0].indent->firstLine, own.indent->firstLine);
+        QCOMPARE(after[0].lineSpacing, own.lineSpacing);
+        QCOMPARE(after[0].spaceAfter, own.spaceAfter);
+        QVERIFY(after[0].tabStops.has_value());
+        QCOMPARE(after[0].tabStops->size(), 1);
+        QCOMPARE(after[0].tabStops->first().pos, 144.0);
+
+        // Without a layout of its own, a paragraph takes over the new style's.
+        QVERIFY(!after[0].spaceBefore && !after[1].align && !after[1].indent);
+        const QTextBlockFormat second = editor.document()->lastBlock().blockFormat();
+        QCOMPARE(second.alignment() & Qt::AlignHorizontal_Mask, Qt::AlignJustify);
+        QCOMPARE(second.leftMargin(), 40.0);
+        QCOMPARE(second.topMargin(), 7.0);
+
+        // And back, nothing of the quote is left behind.
+        editor.applyStyle(cursor, QStringLiteral("body"));
+        after = editor.snapshotModel().body;
+        QCOMPARE(after[0].align, own.align);
+        QCOMPARE(after[0].indent->left, own.indent->left);
+        QVERIFY(!after[0].spaceBefore && !after[1].align && !after[1].indent && !after[1].lineSpacing);
+    }
+
+    void redefiningAStyleMovesItsParagraphs() {
+        DocumentModel model = DefaultDocuments::empty();
+        Paragraph plain;
+        plain.id = "p1";
+        plain.style = "body";
+        plain.runs.append(Run{QStringLiteral("follows the style")});
+        Paragraph centered = plain;
+        centered.id = "p2";
+        centered.align = "center";
+        model.body = {plain, centered};
+        Editor editor;
+        editor.loadModel(model, {});
+
+        ParagraphStyle body = model.resolvedStyle("body");
+        body.alignment = "right";
+        body.size = body.size.value_or(12) + 5;
+        editor.redefineStyle(QStringLiteral("body"), body);
+        const QVector<Paragraph> after = editor.snapshotModel().body;
+        QVERIFY(!after[0].align && !after[0].runs.first().size);
+        QCOMPARE(after[1].align, centered.align);
+        QCOMPARE(editor.document()->firstBlock().blockFormat().alignment()
+                     & Qt::AlignHorizontal_Mask, Qt::AlignRight);
+    }
+
+    void returnAfterAHeadingStartsPlainBody() {
+        // As on the Mac, the heading's own layout ends with the heading.
+        DocumentModel model = DefaultDocuments::empty();
+        Paragraph heading;
+        heading.id = "h";
+        heading.style = "heading1";
+        heading.align = "center";
+        heading.indent = IndentModel{};
+        heading.indent->left = 30;
+        heading.tabStops = QVector<TabStopModel>{{100, "left"}};
+        heading.runs.append(Run{QStringLiteral("Title")});
+        model.body = {heading};
+        Editor editor;
+        editor.loadModel(model, {});
+        PageCanvas canvas(&editor);
+        canvas.resize(700, 500);
+        canvas.show();
+        QTextCursor cursor(editor.document());
+        cursor.movePosition(QTextCursor::End);
+        canvas.setTextCursor(cursor);
+        QTest::keyClick(&canvas, Qt::Key_Return);
+
+        const QVector<Paragraph> after = editor.snapshotModel().body;
+        QCOMPARE(after.size(), 2);
+        QCOMPARE(after[0].align, heading.align);
+        QCOMPARE(after[1].style, QStringLiteral("body"));
+        QVERIFY(!after[1].align && !after[1].indent && !after[1].tabStops);
+        QVERIFY(!after[1].spaceBefore && !after[1].spaceAfter && !after[1].lineSpacing);
+    }
+
     void applyStylePreservesInlineDeltas() {
         Editor editor;
         DocumentModel model = DefaultDocuments::empty();
