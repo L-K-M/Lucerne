@@ -87,6 +87,21 @@ public struct LucerneDocumentModel: Codable, Equatable {
         }
     }
 
+    /// Explicit positions sort ahead of legacy roles. Before appending, give
+    /// those roles positions in their existing display order. The editor uses
+    /// the returned keys to restore absent values on undo.
+    @discardableResult
+    public static func materializeStyleOrder(in styles: inout [String: ParagraphStyleDef]) -> [String] {
+        guard styles.values.contains(where: { $0.order == nil }) else { return [] }
+        let missing = orderedStyleRoles(in: styles).filter { styles[$0]?.order == nil }
+        var order = styles.values.compactMap(\.order).max() ?? -1
+        for role in missing {
+            order += 1
+            styles[role]?.order = order
+        }
+        return missing
+    }
+
     /// The `order` a newly created style should get: after everything else.
     public func nextStyleOrder() -> Double {
         (styles.values.compactMap(\.order).max() ?? Double(styles.count - 1)) + 1

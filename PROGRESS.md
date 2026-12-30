@@ -98,6 +98,9 @@ whole app still needs on-device QA (CI only verifies build + automated tests).
   palette rows, double-click, Format ▸ Style Settings…): live re-apply, specimen,
   blast-radius line, capture-from-selection, coalesced undo, and the library
   strip (Add to / Update / Use Library Copy, with the open-letters offer)
+- [x] **Style insertion order** — New styles follow existing entries in older
+  documents and libraries, including those with a mix of explicit and missing
+  positions. Undo and Redo preserve the previous shortcut assignments.
 - [x] **Global style library** — `~/Library/Application Support/Lucerne/styles.json`
   seeds new documents (copy-on-use; documents stay self-contained); dedicated
   Style Library window (Format ▸ Style Library…) with reorder/duplicate/delete

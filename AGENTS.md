@@ -196,6 +196,9 @@ The Linux core has no Rigi dependency, but it does link UpdraftCore.
   definition must re-apply it (`EditorController.applyStylesheetChange`, the S3
   engine in STYLES.md) — never mutate `model.styles` for an in-use role without
   it, or the next save pins the old look as overrides on every paragraph.
+- Appending a paragraph style must preserve existing keyboard shortcuts. Assign
+  missing positions in the current display order before appending. Undo must
+  restore any previously absent positions.
 - Prefer small, testable free functions for math; keep AppKit out of `Model/`.
 
 ## Gotchas / known limitations (keep this honest)
