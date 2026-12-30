@@ -99,7 +99,8 @@ enum PasteNormalizer {
             ?? IDGenerator.next("p")
         let pageBreakBefore = (destination[.lucernePageBreakBefore] as? Bool) == true
         applyStructure(to: result, role: role, firstID: firstID, list: list,
-                       pageBreakBefore: pageBreakBefore)
+                       pageBreakBefore: pageBreakBefore,
+                       destinationParagraphStyle: destinationParagraphStyle)
         return result
     }
 
@@ -153,6 +154,15 @@ enum PasteNormalizer {
         // They are temporary when existing text follows the paste.
         if normalizedEndsInNewline, hasFollowingContent {
             removeTrailingStructure(fromTerminatorIn: content)
+        } else if normalizedEndsInNewline, selection.length == 0, storage.length > 0,
+                  (storage.string as NSString).paragraphRange(for: selection).length > 0,
+                  let style = storage.attribute(.paragraphStyle, at: storage.length - 1,
+                                                effectiveRange: nil) as? NSParagraphStyle {
+            // At the end of a nonempty paragraph, TextKit can still report
+            // default typing attributes. Inherit the actual paragraph style.
+            // An empty paragraph has its own style, carried by normalize.
+            content.addAttribute(.lucerneTrailingParagraphStyle, value: style,
+                                 range: NSRange(location: content.length - 1, length: 1))
         }
         // Inserting complete paragraphs at the start of an existing paragraph must
         // not borrow that untouched paragraph's identity or page-break marker.
@@ -315,7 +325,8 @@ enum PasteNormalizer {
     private static func applyStructure(to text: NSMutableAttributedString,
                                        role: String, firstID: String,
                                        list: ListItemModel?,
-                                       pageBreakBefore: Bool) {
+                                       pageBreakBefore: Bool,
+                                       destinationParagraphStyle: NSParagraphStyle?) {
         let ns = text.string as NSString
         var location = 0
         var paragraphIndex = 0
@@ -344,6 +355,12 @@ enum PasteNormalizer {
         text.addAttribute(.lucerneTrailingStyleRole, value: role, range: terminator)
         text.addAttribute(.lucerneTrailingParagraphID, value: IDGenerator.next("p"),
                           range: terminator)
+        // The newline's own paragraph style belongs to the pasted text.
+        // The empty paragraph after it inherits the destination, like Return.
+        if let destinationParagraphStyle {
+            text.addAttribute(.lucerneTrailingParagraphStyle,
+                              value: destinationParagraphStyle, range: terminator)
+        }
         if let list, let encoded = ListItemCodec.encode(list) {
             text.addAttribute(.lucerneTrailingList, value: encoded, range: terminator)
         }
@@ -385,6 +402,7 @@ enum PasteNormalizer {
         let terminator = NSRange(location: text.length - 1, length: 1)
         text.removeAttribute(.lucerneTrailingParagraphID, range: terminator)
         text.removeAttribute(.lucerneTrailingStyleRole, range: terminator)
+        text.removeAttribute(.lucerneTrailingParagraphStyle, range: terminator)
         text.removeAttribute(.lucerneTrailingList, range: terminator)
     }
 

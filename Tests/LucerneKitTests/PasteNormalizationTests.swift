@@ -411,6 +411,47 @@ final class PasteNormalizationTests: XCTestCase {
         XCTAssertEqual(snapshot.body.last?.list, trailingList)
     }
 
+    func testNewlineTerminatedPasteKeepsDestinationFormattingAtDocumentEnd() throws {
+        let paragraph = Paragraph(
+            id: "centered", style: "body", align: "center",
+            indent: IndentModel(left: 24, right: 12, firstLine: 6),
+            spaceAfter: 10, runs: [Run(text: "Title")])
+        let model = LucerneDocumentModel(
+            page: .a4, styles: DefaultDocuments.defaultStyles(),
+            body: [paragraph], objects: [])
+        let editor = EditorController(model: model)
+        let textView = try XCTUnwrap(
+            editor.layoutManager.textContainers.first?.textView as? PageTextView)
+        editor.textViewBecameActive(textView)
+        textView.setSelectedRange(NSRange(location: 5, length: 0))
+        XCTAssertTrue(textView.readSelection(
+            from: try richPasteboard(containing: "X\n"), type: .rtf))
+
+        let paragraphs = editor.snapshotModel().body
+        XCTAssertEqual(paragraphs.map(\.plainText), ["TitleX", ""])
+        let last = try XCTUnwrap(paragraphs.last)
+        XCTAssertNotEqual(last.id, paragraph.id)
+        XCTAssertEqual(last.align, paragraph.align)
+        XCTAssertEqual(last.indent, paragraph.indent)
+        XCTAssertEqual(last.spaceAfter, paragraph.spaceAfter)
+    }
+
+    func testPasteReplacingTheLastParagraphKeepsItsStyleAfterANewline() throws {
+        let model = LucerneDocumentModel(
+            page: .a4, styles: DefaultDocuments.defaultStyles(),
+            body: [Paragraph(id: "title", style: "body", align: "right",
+                             runs: [Run(text: "Heading")])], objects: [])
+        let editor = EditorController(model: model)
+        let textView = try XCTUnwrap(
+            editor.layoutManager.textContainers.first?.textView as? PageTextView)
+        textView.setSelectedRange(NSRange(location: 0, length: editor.textStorage.length))
+        XCTAssertTrue(textView.readSelection(
+            from: try richPasteboard(containing: "New\n"), type: .rtf))
+        let paragraphs = editor.snapshotModel().body
+        XCTAssertEqual(paragraphs.map(\.plainText), ["New", ""])
+        XCTAssertEqual(paragraphs.last?.align, "right")
+    }
+
     func testNewlineTerminatedPastePreservesTheUntouchedFollowingParagraph() throws {
         let list = ListItemModel(list: "following-list", ordered: true,
                                  marker: "decimal", level: 1)
@@ -433,6 +474,8 @@ final class PasteNormalizationTests: XCTestCase {
         textView.setSelectedRange(NSRange(location: 0, length: 2))
         XCTAssertTrue(textView.readSelection(from: pasteboard, type: .rtf))
         XCTAssertEqual(editor.textStorage.string, "X\nB")
+        XCTAssertNil(editor.textStorage.attribute(
+            .lucerneTrailingParagraphStyle, at: 1, effectiveRange: nil))
         assertFollowingParagraph(in: editor, startsAt: 2, expectedList: list)
 
         let undoManager = try XCTUnwrap(textView.undoManager)
@@ -441,6 +484,8 @@ final class PasteNormalizationTests: XCTestCase {
         assertFollowingParagraph(in: editor, startsAt: 2, expectedList: list)
         undoManager.redo()
         XCTAssertEqual(editor.textStorage.string, "X\nB")
+        XCTAssertNil(editor.textStorage.attribute(
+            .lucerneTrailingParagraphStyle, at: 1, effectiveRange: nil))
         assertFollowingParagraph(in: editor, startsAt: 2, expectedList: list)
     }
 

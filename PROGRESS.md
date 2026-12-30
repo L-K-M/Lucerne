@@ -45,6 +45,12 @@ What's **not** done is tracked in Milestone 3 below and, canonically, in
 overhang, in-place header/footer editing, table/list polish, and accessibility. The
 whole app still needs on-device QA (CI only verifies build + automated tests).
 
+## Rich paste at the end of a document (2026-12-28)
+
+- [x] A final newline in pasted rich text keeps the destination paragraph’s
+  formatting on the empty line when saving. An existing paragraph after
+  the insertion keeps its own attributes.
+
 ## Paste follow-up (2026-11-07)
 
 - [x] Legacy rich-text list markers are removed only when they match that
