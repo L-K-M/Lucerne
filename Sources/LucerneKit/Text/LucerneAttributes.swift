@@ -67,4 +67,24 @@ enum FontIntent {
         guard !family.isEmpty else { return nil }
         return (family, parts[0] == "1", parts[1] == "1")
     }
+
+    /// The font a run asks for: the stored one as long as the run shows its substitute,
+    /// and whatever the user has changed since. Changing the font of a text only touches
+    /// `.font`, whether that is the toolbar, a shortcut or the Font panel.
+    static func requested(in attrs: [NSAttributedString.Key: Any])
+        -> (family: String, bold: Bool, italic: Bool) {
+        let font = (attrs[.font] as? NSFont) ?? NSFont.systemFont(ofSize: 12)
+        let family = font.familyName ?? font.fontName
+        let bold = FontResolver.isBold(font), italic = FontResolver.isItalic(font)
+        guard let intent = decode(attrs[.lucerneIntendedFont]) else { return (family, bold, italic) }
+
+        let substitute = FontResolver.font(family: intent.family, size: font.pointSize,
+                                           bold: intent.bold, italic: intent.italic)
+        // Also the system font, in case the missing font has been installed meanwhile.
+        let isSubstituted = family == substitute.familyName
+            || family == NSFont.systemFont(ofSize: 12).familyName
+        return (isSubstituted ? intent.family : family,
+                bold == FontResolver.isBold(substitute) ? intent.bold : bold,
+                italic == FontResolver.isItalic(substitute) ? intent.italic : italic)
+    }
 }
